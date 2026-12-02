@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "s1fed"
+version = "1.0.0"
+description = "Chapter 4 item 1.6: S1 log-normal AFT fitted by gradient-sum rounds over 5 truck fleets"
+license = "Apache-2.0"
+dependencies = ["flwr==1.39.0", "numpy", "scipy"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["."]
+
+[tool.flwr.app]
+publisher = "ethan-thesis"
+
+[tool.flwr.app.components]
+serverapp = "s1fed.server_app:app"
+clientapp = "s1fed.client_app:app"
+
+[tool.flwr.app.config]
+lam = 0.001
+nfleet = 5
+result-path = "result.json"

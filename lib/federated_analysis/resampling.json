@@ -1,0 +1,28 @@
+{
+  "full_procedure": {
+    "truck_draws": 200,
+    "drive_draws": 200,
+    "splits": 10
+  },
+  "fleet_sweep": {
+    "draws": 100,
+    "splits": 10
+  },
+  "delete_d": {
+    "deletion_fraction": 0.05,
+    "draws": 200,
+    "splits": 10,
+    "fleet_replicates": 20,
+    "first_fleet_seed": 2001,
+    "seed_key": 88
+  },
+  "calendar_forward": {
+    "cohort": "A",
+    "decision_day": 90,
+    "mode": "fwd",
+    "initial_draws": 200,
+    "extend": false,
+    "decision_date": "2026-11-17T16:45",
+    "extension_rule": "The 200-draw analysis was final unless an extension was authorized before any draw contrasts were read. The recorded decision was to retain 200 draws."
+  }
+}

@@ -1,0 +1,2 @@
+# Keep every file byte-for-byte (the code checks sha256 of its sources), so git must not change line endings.
+* -text

@@ -1,0 +1,132 @@
+{
+  "settings": {
+    "measure": {
+      "name": "KM capture",
+      "H": 200,
+      "budget": 0.25,
+      "definition": "capture by H of the list of the b highest-risk trucks of the lot = b*F_list(H) / (b*F_list(H) + (1-b)*F_rest(H)), F = Kaplan-Meier incidence of repair by H in the list and in the rest; b = realised list share. One global list per fold seed (scores of the 5 test folds pooled); ties broken by vehicle_id order (stable sort on the AFT location, low = high risk)."
+    },
+    "features": {
+      "age": 70,
+      "age_early": 30,
+      "n_readout_features": 34,
+      "readouts": "vendor/x1lib_orig.readout_features on readouts with time_step <= age: 8 rates, 8 recent slopes (30-step window), and total/mean-bin/top-share of 6 histogram families; ro_n, ro_tlast and ro_missing are dropped (no last-readout time or count).",
+      "configuration": "dummies of Spec_0..Spec_7; categories with fewer than 30 trucks in the role are merged into \"rare\"; modal category is the reference. The dummy coding uses category counts of the whole role (no outcomes).",
+      "settings_only_arm": "configuration dummies only"
+    },
+    "model": {
+      "family": "log-normal accelerated failure time, ridge on the slopes (not on intercept or log sigma), L-BFGS (vendor/x1lib_orig.fit_aft)",
+      "federated": "exact gradient-sum federation over the fleets (each fleet returns its log-likelihood and gradient; the server sums) with federated preprocessing: per-fleet counts, sums and sums of squares give the global mean and sd; missing values imputed by the global mean",
+      "pooled": "the same model fitted by one holder on the pooled training trucks with central preprocessing (median imputation, sd with n-1)",
+      "single_partner": "one fleet's training trucks only, that fleet's own preprocessing (median imputation), forecast applied to the whole test lot; one model per partner",
+      "score": "AFT location mu (low = high risk); probability of repair by H = Phi((log H - mu)/sigma), not recalibrated"
+    },
+    "ridge": {
+      "grid": [
+        0.01,
+        0.03,
+        0.1,
+        0.3,
+        1.0,
+        3.0,
+        10.0,
+        30.0
+      ],
+      "inner_folds": 3,
+      "fixed_sensitivity": 0.01,
+      "rule": "each arm chooses its ridge in every outer fold by inner 3-fold held-out log-likelihood on its own training trucks (federated arm: inner fits are federated, held-out log-likelihood summed over fleets); warm start from strong to weak ridge; smallest summed held-out negative log-likelihood wins (first minimum). Inner fold ids are a property of the truck and are shared by all arms."
+    },
+    "crossfit": {
+      "outer_folds": 5,
+      "rule": "5-fold cross-fitting within the role; fold id = position in a seeded permutation modulo 5"
+    },
+    "fleets": {
+      "K": 10,
+      "source": "seeded",
+      "spec3_fleets": 4,
+      "rule": "random fleets: numpy default_rng(fleet seed + K).integers(0, K, n) over the role's trucks in vehicle_id order (assigned inside the role). Spec_3 fleets: the four categories of split column fleet_spec3."
+    },
+    "seeds": {
+      "n_fold_seeds": 10,
+      "fold_seed_start": 0,
+      "fleet": 1000,
+      "inner_base": 4000
+    },
+    "bootstrap": {
+      "cheap_draws": 1000,
+      "cheap_seed": 3,
+      "refit_draws": 200,
+      "refit_seed": 77,
+      "refit_fold_seed_start": 100,
+      "refit_fleet_seed_start": 5000,
+      "refit_redraw_fleets": true,
+      "cheap_inflation": 1.6,
+      "z": 1.959964,
+      "cheap": "paired truck bootstrap (multinomial weights), models fixed, lists and KM recomputed per draw, statistic = mean over fold seeds; percentile 95% interval",
+      "refit": "each draw resamples trucks with replacement (all copies of a truck share outer fold, inner fold and fleet), uses a fresh fold seed and a fresh random fleet assignment, refits every model of the contrast including its ridge choice, recomputes lists and KM; one fold seed per draw",
+      "interval_of_record": "for PRIMARY, S1, S2 and S5: estimate (mean of the 10 fold seeds on the role's trucks) +/- 1.96 x standard deviation of the refit-bootstrap draws of the same contrast. Cheap interval, cheap interval widened by 1.6 and the refit percentile interval are reported next to it, without a rule."
+    },
+    "fedavg": {
+      "rounds": 50,
+      "local_steps": 5,
+      "oneshot_local_steps": 500,
+      "ridge": 0.01
+    },
+    "described": {
+      "K_sensitivity": [
+        2,
+        5,
+        10,
+        20
+      ],
+      "budgets": [
+        0.1,
+        0.4
+      ],
+      "horizons": [
+        150,
+        250
+      ],
+      "n_seeds_fedavg": 3,
+      "n_seeds_K_sensitivity": 3,
+      "n_seeds_harrell": 3
+    }
+  },
+  "hypotheses": {
+    "PRIMARY": {
+      "statement": "Readouts up to age 70 add capture over configuration alone: the forecast built from the fleets' use-stage histories changes the budgeted inspection decision.",
+      "estimand": "KM capture (25% list, H = 200) of the federated readouts(70) forecast minus the KM capture of the federated settings-only forecast (configuration known at build)",
+      "rule": "PASS iff the interval of record (estimate +/- 1.96 x refit-bootstrap sd) lies above 0; otherwise FAIL"
+    },
+    "S1": {
+      "statement": "The federated inspection list captures more repairs by H = 200 than the list from a single partner's forecast (random fleets).",
+      "estimand": "KM capture of the federated readouts(70) forecast minus the mean over the K partners of the KM capture of the forecast trained on that one partner's training trucks and applied to the whole test lot; random fleets",
+      "rule": "PASS iff the interval of record lies above 0"
+    },
+    "S2": {
+      "statement": "The federation gain holds on configuration-defined fleets.",
+      "estimand": "federation over the 4 Spec_3 fleets minus mean single Spec_3 partner (unweighted mean over the 4 partners)",
+      "rule": "PASS iff the interval of record lies above 0"
+    },
+    "S3": {
+      "statement": "The federated risk forecast is calibrated at H = 200.",
+      "estimand": "Kaplan-Meier observed incidence by H in the lot / mean predicted probability (mean over fold seeds)",
+      "oe_range": [
+        0.85,
+        1.15
+      ],
+      "rule": "PASS iff observed/expected lies within 0.85 to 1.15 (point value); predicted vs observed risk in the list and by tenth are reported"
+    },
+    "S4": {
+      "statement": "Federated equals pooled.",
+      "estimand": "KM capture of the federated arm minus KM capture of the pooled arm",
+      "tolerance": 0.005,
+      "rule": "PASS iff |federated - pooled| <= 0.005 (point value, mean of fold seeds)"
+    },
+    "S5": {
+      "statement": "How much of the readout gain is there at age 30?",
+      "estimand": "federated readouts(70) minus federated readouts(30)",
+      "rule": "no pass rule; estimate with interval of record"
+    }
+  }
+}

@@ -1,0 +1,2 @@
+frozen 2026-11-02 18:02 before any v9.4 analysis ran or Q2 2026 data was opened
+22a9a654d2baa487efe438a8c1611ab1040ef1fc392c43263fe8050d7ddd805b  protocol.md

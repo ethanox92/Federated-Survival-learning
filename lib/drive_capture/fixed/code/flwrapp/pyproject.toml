@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "drivefed"
+version = "1.0.0"
+description = "Backblaze drives: left-truncated censored log-normal AFT fitted by summed value/gradient rounds over 5 data centres (adapted from thesis ch4 latency_261019 s1fed)"
+license = "Apache-2.0"
+dependencies = ["flwr==1.39.0", "numpy", "scipy"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["."]
+
+[tool.flwr.app]
+publisher = "ethan-thesis"
+
+[tool.flwr.app.components]
+serverapp = "drivefed.server_app:app"
+clientapp = "drivefed.client_app:app"
+
+[tool.flwr.app.config]
+lam = 0.0001
+nfleet = 5
+result-path = "result.json"

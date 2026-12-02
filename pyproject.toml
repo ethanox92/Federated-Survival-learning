@@ -1,0 +1,26 @@
+[project]
+name = "fleet-repairs-code"
+version = "0.1.0"
+description = "Federated survival analysis of SCANIA Component X trucks and Backblaze drives."
+requires-python = ">=3.11"
+dependencies = [
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.6.6",
+    "lifelines>=0.30.0",
+    "matplotlib>=3.11.2",
+    "numpy>=2.4.6",
+    "pandas>=3.1.1",
+    "polars>=2.1.0",
+    "psutil>=7.2.2",
+    "pyarrow>=26.0.1",
+    "scikit-learn>=1.9.1",
+    "scipy>=1.17.1",
+]
+
+[project.optional-dependencies]
+flower = [
+    "flwr==1.39.0",
+]
+
+[tool.uv]
+package = false

@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+config.local.toml
+/data/
+/results/
+/out/
+lib/**/out/
+lib/**/cache/

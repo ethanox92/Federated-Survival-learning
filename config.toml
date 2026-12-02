@@ -1,0 +1,7 @@
+scania_raw = "data/scania"
+scania_prepared = "data/scania_prepared"
+backblaze_raw = "data/backblaze"
+backblaze_cache = "data/backblaze_cache"
+records_root = "data/records"
+thesis_records = "data/records/thesis_records"
+out_dir = "results"

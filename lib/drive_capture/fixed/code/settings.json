@@ -1,0 +1,13 @@
+{
+ "cohort": "drives on 2025-10-01 of models with >= 10,000 drives in data centres with >= 20,000 drives on that day (first-day counts only); 261,015 drives",
+ "roles": "h = int(sha256(serial)[:12], 16); development if h % 3 == 0 else evaluation; evaluation fold = (h // 3) % 5; inner fold = (h // 15) % 3",
+ "use1": {"decision_days": [60, 90, 120], "primary_day": 90, "lam": 0.0001, "chance_min_events": 10, "sm_seed": 20261023,
+          "features": "one-hot model (11), one-hot manufacturer (4), log capacity; federated standardisation"},
+ "use2": {"landmark": 30, "features": "A", "end_day": 181, "budgets": [0.02, 0.01, 0.05], "budget_primary": 0.02,
+          "fixed_ridge": 0.001, "grid": [1e-05, 0.0001, 0.001, 0.01, 0.1, 1.0], "sm_seed": 20261023},
+ "boot": {"use1_B": 2000, "use1_seed": 11, "use2_B": 1000, "use2_seed": 3, "strata": "baseline data centre"},
+ "refit": {"B": 200, "seed": 77},
+ "tolerances": {"fed_vs_pooled_same_prep_theta": 1e-06, "fed_vs_pooled_same_prep_C": 1e-06,
+                "use2_fed_vs_pooled_own_prep_capture": 0.02, "use1_pooled_vs_classifier_same_ranking": 0.01,
+                "calibration_range": [0.85, 1.15]}
+}

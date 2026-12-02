@@ -1,0 +1,47 @@
+{
+  "title": "Chapter 4 (cc_v08_scania) SCANIA Component X: frozen evaluation addendum",
+  "settings": {
+    "decision_times": [
+      100,
+      150,
+      200
+    ],
+    "cross_fitting": "KFold(5, shuffle=True, random_state=11) over sorted eval vehicle_id; train on 4 folds with labels censored at c (T_c=min(T,c), E_c=1[E=1 and T<=c]); score held-out fold against FULL-study (T,E); arm C = mean of per-fold Harrell C (X2 definition: comparable if T_j > T_i for event i; risk ties 0.5). Pooled OOF C reported as a check only.",
+    "specs_features": "X2 lib.onehot: one-hot of Spec_0..Spec_7, categories with >= 5 training trucks, fitted on each model's own training rows",
+    "S1": "X2 S1_ln_l0.001: censoring-aware log-normal AFT, ridge 0.001 (objective mean NLL + lam*||b||^2), all training trucks (= exact federated gradient-sum over the 5 fleet_random fleets; pooled numpy is the computation of record)",
+    "S1_one": "S1 trained on ONE fleet_random fleet's training trucks, each of 5 fleets scored on the full test fold; if the fleet has < 10 events at c, the fit raises, or predictions are non-finite, that fleet's C := 0.5; arm C = mean over the 5 fleets; failed-fit count reported",
+    "S1_maker": "S1 trained on 300 training trucks drawn without replacement with numpy default_rng(13 + fold); same fallback rule as S1_one",
+    "S1_spec3": "as S1_one with fleet_spec3 (4 fleets = Spec_3 categories); same fallback rule",
+    "S0": "X2 S0b_censNonEvent_C1: LogisticRegression(C=1.0, max_iter=2000) of E_c on specs one-hot (censored treated as non-repair); risk = P(repair by c)",
+    "S3": "X2 S3h_nested_l0.01_a0.1@lm70: log-normal AFT likelihood (ridge 0.01) + alpha=0.1 * mean squared distance to the nested teacher's predicted log-life for every training truck. Nested teacher = X2 own teacher: log-normal AFT ridge 0.01 on standardised [specs one-hot (outer training categories) + X2 readout_feats(mode=lm70)], refit for each inner group (inner groups = the 4 training outer folds), predicting the held-out inner group; targets clipped to [log c - 2, log c + 8]",
+    "T": "X1 selected teachers on X1 feature set specs+lm70 (Spec one-hot min 30, readout rates/slopes/histogram summaries at last readout <= min(c,70); no last-time, readout count or raw cumulative counters), median impute + standardise on training folds: c=100 lifelines CoxPHFitter(penalizer=0.1) stratified by fleet_random; c=150, 200 ridge Weibull AFT lam 0.1. Scored on all test trucks and on test trucks with T > c.",
+    "category_measures": "c=100, S3 vs S1. Categories with >= 200 eval trucks and >= 50 eval trucks with T >= 300 (X3 ranked_levels on the eval role; fields with >= 2 such categories). Truth per test fold = full-study Kaplan-Meier P(repair by 300) per category; category prediction = mean predicted P(T <= 300) (log-normal) over the fold's trucks of that category. Gap-weighted pair concordance pooled over all fields' pairs and mean top-1 regret over fields (X3 measures), per fold then averaged over folds.",
+    "flower": "S-a: c=150, fold index 0 training trucks; S1 trained by the X3 Flower gradient-sum protocol (flwr 1.39.0 Message API, synchronous DirectGrid, 5 SuperNodes = fleet_random); report max |dparam| and dC vs pooled numpy; pass if |dC| < 0.001.",
+    "bootstrap": "paired truck bootstrap stratified by test fold; per replicate, each fold resampled with replacement to its own size (numpy default_rng(20261005); b outer, fold inner); every arm's per-fold C recomputed on the same resample with fixed out-of-fold predictions; 95% percentile intervals of each contrast. B = 2000."
+  },
+  "seeds": {
+    "fold": 11,
+    "maker": "13 + fold",
+    "bootstrap": 20261005,
+    "split": {
+      "role": 20261003,
+      "fleet_random": 20261004
+    }
+  },
+  "hypotheses": {
+    "fixed_sequence": "H1 then H2. H2 is declared tested only if H1 passes; otherwise it is computed and reported as descriptive (NOT TESTED).",
+    "H1": "Federation: C(S1) - C(S1_one) at c=150 AND c=200; PASS iff both 95% lower bounds > 0.",
+    "H2": "Cross-stage KD: C(S3) - C(S1) at c=100; PASS iff 95% lower bound > 0 (and H1 passed).",
+    "secondary": {
+      "S-a": "Flower federated S1 = pooled S1: |dC| < 0.001 (and max |dparam| reported).",
+      "S-b": "C(S1) - C(S0a) at each c; S0a = finished-only (ridge regression of log T on specs, trucks repaired by c only), matching the Chapter 4 finished-only definition (interval reported; lower bound > 0 = S1 better). S0 (censored treated as non-repair, logistic) is described only. Choice made before freeze, after the dev dry run, on definitional grounds (logged).",
+      "H2_note": "H2 uses the per-fold C averaged over folds (pre-specified). Pooled out-of-fold C is reported as described only; on dev it reverses (S3 0.594 vs S1 0.607) because fold-level shifts of S3 mix badly when pooled.",
+      "S-c": "C(T) - C(S1) on test trucks still in study after c, each c.",
+      "S-d": "S3 - S1 at c=100: gap-weighted category pair concordance (higher better) and mean top-1 regret (lower better).",
+      "S-e": "C(S1) - C(S1_maker) at c=200.",
+      "S-f": "C(S1) - C(S1_spec3) at c=150 and c=200."
+    },
+    "secondary_rule": "Each secondary interval read alone: lower bound > 0 favours the first arm, upper bound < 0 favours the second, otherwise inconclusive. No multiplicity adjustment; secondaries never rescue a failed primary.",
+    "described_only": "S1 vs S1_one at c=100; S3 vs S1 at c=150/200; T vs S1 on all test trucks; maker at c=150; Spec_3 fleets at c=100."
+  }
+}
